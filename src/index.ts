@@ -4,6 +4,7 @@ import { message } from "telegraf/filters";
 import { File } from "telegraf/typings/core/types/typegram";
 import "dotenv/config";
 import { openaiHandler, whisprHandler } from "./openai";
+import { twelvelabsHandler } from "./twelvelabs";
 import { audioHandler } from "./youtube/fetch_Subtitle";
 import fs from "fs";
 import { ogg } from "./ogg";
@@ -27,6 +28,14 @@ const isValidYoutubeLink = (text: string) =>
 // Text message handler functions
 
 const handleYoutubeLink = async (ctx: Context, text: string) => {
+  // Opt-in: when SUMMARY_BACKEND is "twelvelabs", Pegasus watches the video
+  // itself instead of summarizing its subtitles. Defaults to OpenAI.
+  if (process.env.SUMMARY_BACKEND === "twelvelabs") {
+    await ctx.reply("Analyzing video with TwelveLabs Pegasus...");
+    await ctx.sendChatAction("typing");
+    return twelvelabsHandler(text);
+  }
+
   await ctx.reply("Fetching content...");
   await ctx.sendChatAction("typing");
   const subtitleContents = await audioHandler(text);
